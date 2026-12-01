@@ -13,8 +13,8 @@ La autenticación ocurre en `testloginwebportal.satrack.com` y el portal en
 
 | Punto de la prueba | Entregable | Archivo |
 |---|---|---|
-| **4** — Automatización módulo de grupos | Código automatizado | [`tests/functional-web/features/grupos.feature`](tests/functional-web/features/grupos.feature) |
-| **5** — Automatización módulo de usuarios | Código automatizado | [`tests/functional-web/features/usuarios.feature`](tests/functional-web/features/usuarios.feature) |
+| **4** — Automatización módulo de grupos | ✅ **Automatizado y en verde** | [`tests/functional-web/features/grupos.feature`](tests/functional-web/features/grupos.feature) |
+| **5** — Automatización módulo de usuarios | ✅ **Automatizado y en verde** | [`tests/functional-web/features/usuarios.feature`](tests/functional-web/features/usuarios.feature) |
 | **6** — Login del usuario hijo y filtros | No implementado | Mecanismo mapeado en [`docs/selectores-portal-satrack.md`](docs/selectores-portal-satrack.md) |
 | **7** — API y pruebas de rendimiento | No implementado | — |
 | **8** — Análisis del informe de recorrido | ✅ **Respondido** | [`RESPUESTAS.md`](RESPUESTAS.md) |
@@ -130,12 +130,25 @@ Decisiones de diseño y su porqué:
 
 Se reporta tal cual quedó, sin redondear:
 
+Suite completa: **5/5 escenarios en verde**, en torno a 1.6 minutos.
+
 | Punto | Alcance | Estado |
 |---|---|---|
-| 4 — Grupos | Crear 2 grupos de 7 placas y validarlos | **Funciona.** Grupos creados y verificados en el portal. No quedó estable en ejecuciones consecutivas |
-| 5 — Usuarios | Crear usuario hijo y asignarle los 2 grupos | **Funciona.** Usuario creado con 14 vehículos asignados (7 + 7). La verificación automática final quedó inestable |
+| 4 — Grupos | Crear 2 grupos de 7 placas y validarlos | ✅ **En verde**, verificado en ejecuciones consecutivas |
+| 5 — Usuarios | Crear usuario hijo y asignarle los 2 grupos | ✅ **En verde**, con los 2 grupos asignados (14 vehículos) |
 | 6 — Filtros | Login del usuario hijo y filtrado por grupo | **No implementado.** El mecanismo quedó mapeado en `docs/selectores-portal-satrack.md` |
 | 7 — API y k6 | Endpoint de creación de grupo y carga | **No implementado.** No se alcanzó a capturar el contrato del endpoint |
+
+### Un falso negativo que vale la pena contar
+
+Durante la construcción, el escenario de creación de usuario fallaba de forma intermitente aunque
+**todos los pasos se ejecutaban sin error**. El trace de red mostró la causa: la petición
+`POST /api/v1/Users` quedaba con estado `-1`, es decir **abortada**. La automatización navegaba al
+listado inmediatamente después de pulsar GUARDAR y cancelaba la petición en vuelo.
+
+La corrección es esperar explícitamente la respuesta del backend antes de continuar, y validar su
+código de estado. El caso ilustra algo que conviene recordar al automatizar: **que todos los pasos
+pasen no significa que la operación haya ocurrido**; hay que verificar el efecto, no la acción.
 
 ### Limitación conocida: limpieza de datos
 
@@ -167,6 +180,18 @@ Detectados al automatizar. Varios tienen impacto más allá de las pruebas:
 6. **Normalización silenciosa.** El nombre de usuario se guarda en minúsculas sin avisar.
 7. **Errores de consola durante la navegación normal** (21 en el módulo de usuarios, 6 en el de
    grupos). No se analizó su causa.
+
+---
+
+## Endpoints observados
+
+Capturados del tráfico real durante la automatización (insumo para el punto 7):
+
+| Operación | Método y endpoint | Respuesta |
+|---|---|---|
+| Autenticación | `POST https://testsecurityproxyapi.satrack.com/api/v1/Keycloak/authenticate` | 200 |
+| Crear grupo | `POST https://testusermanagerapi.satrack.com/api/v1/Group` | 201 |
+| Crear usuario | `POST https://testuserapi.satrack.com/api/v1/Users` | 201 |
 
 ---
 

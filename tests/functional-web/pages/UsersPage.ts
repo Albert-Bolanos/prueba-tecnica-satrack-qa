@@ -113,9 +113,28 @@ export class UsersPage {
     await this.page.waitForURL(/create\/step3/, { timeout: 30_000 });
   }
 
+  /**
+   * Guarda el usuario y ESPERA la respuesta del backend antes de devolver el control.
+   *
+   * Sin esta espera, cualquier navegación posterior aborta la petición en vuelo y el usuario
+   * nunca llega a crearse: el POST a /api/v1/Users queda cancelado (status -1 en el trace de red)
+   * aunque el clic se haya ejecutado sin error. Este fue un falso negativo real de esta suite.
+   */
   async guardar(): Promise<void> {
     await this.cerrarAvisosSuperpuestos();
+
+    const creacion = this.page.waitForResponse(
+      (r) => r.url().includes('/api/v1/Users') && r.request().method() === 'POST',
+      { timeout: 60_000 },
+    );
     await this.page.locator('#btn_usermanager_schedule_saveuser').click();
+
+    const respuesta = await creacion;
+    if (!respuesta.ok()) {
+      throw new Error(
+        `La creación del usuario respondió ${respuesta.status()} desde ${respuesta.url()}`,
+      );
+    }
   }
 
   /**
