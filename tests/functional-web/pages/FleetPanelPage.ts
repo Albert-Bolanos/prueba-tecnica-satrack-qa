@@ -9,8 +9,24 @@ import { Page, expect } from '@playwright/test';
 export class FleetPanelPage {
   constructor(private readonly page: Page) {}
 
+  /**
+   * Espera a que el panel esté montado.
+   *
+   * El portal es single-spa y en ocasiones deja los microfrontends a medio montar tras el login
+   * (se ve la barra superior, pero el panel nunca aparece y los tooltips quedan sin traducir).
+   * Ante ese caso se recarga una vez: es un fallo de montaje del front, no del flujo de negocio,
+   * y recargar es exactamente lo que haría una persona.
+   */
   async esperarPanelCargado(): Promise<void> {
-    await this.page.locator('#vehicleCount').waitFor({ state: 'visible', timeout: 60_000 });
+    const contador = this.page.locator('#vehicleCount');
+    const visible = await contador
+      .waitFor({ state: 'visible', timeout: 40_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (visible) return;
+
+    await this.page.reload();
+    await contador.waitFor({ state: 'visible', timeout: 60_000 });
   }
 
   /** Texto literal del contador, por ejemplo "14 vehículos". */

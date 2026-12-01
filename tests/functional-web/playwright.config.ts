@@ -48,5 +48,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: ARCHIVO_SESION },
       dependencies: ['setup'],
     },
+    // Tarea de mantenimiento bajo demanda (npm run limpiar), fuera de la suite de pruebas.
+    {
+      name: 'mantenimiento',
+      testDir: './mantenimiento',
+      use: { ...devices['Desktop Chrome'], storageState: ARCHIVO_SESION },
+      dependencies: ['setup'],
+    },
   ],
 });

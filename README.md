@@ -76,6 +76,7 @@ npx playwright test features/02-grupos.feature     # solo grupos
 npx playwright test features/03-usuarios.feature   # solo usuarios
 npx playwright test --grep @CP-01               # un caso por su tag
 npm run typecheck                               # verificación de tipos, sin ejecutar pruebas
+npm run limpiar                                 # mantenimiento: borra usuarios de prueba residuales
 ```
 
 Antes de cada ejecución, `bddgen` traduce los `.feature` a specs de Playwright (ya está
@@ -133,13 +134,14 @@ Decisiones de diseño y su porqué:
 
 Se reporta tal cual quedó, sin redondear:
 
-Suite completa: **6/6 escenarios en verde**, en torno a 2.4 minutos.
+Suite completa: **7/7 escenarios en verde**, en torno a 2.4 minutos.
 
 | Punto | Alcance | Estado |
 |---|---|---|
 | 4 — Grupos | Crear 2 grupos de 7 placas y validarlos | ✅ **En verde**, verificado en ejecuciones consecutivas |
 | 5 — Usuarios | Crear usuario hijo y asignarle los 2 grupos | ✅ **En verde**, con los 2 grupos asignados (14 vehículos) |
 | 6 — Visibilidad del usuario hijo | Iniciar sesión como usuario hijo y verificar los vehículos | ✅ **En verde.** Ve exactamente las 14 placas de sus grupos, de las 16 de la cuenta |
+| DoD — Integridad de datos | Ejecutar n veces sin dejar datos basura | ✅ **Cumplido para usuarios** (`@CP-16`). Grupos pendientes |
 | 7 — API y k6 | Endpoint de creación de grupo y carga | **No implementado.** No se alcanzó a capturar el contrato del endpoint |
 
 ### Un falso negativo que vale la pena contar
@@ -153,12 +155,26 @@ La corrección es esperar explícitamente la respuesta del backend antes de cont
 código de estado. El caso ilustra algo que conviene recordar al automatizar: **que todos los pasos
 pasen no significa que la operación haya ocurrido**; hay que verificar el efecto, no la acción.
 
-### Limitación conocida: limpieza de datos
+### Integridad de los datos
 
-La prueba exige poder ejecutar *n* veces sin generar datos basura. **El teardown automático no se
-implementó**, porque no llegó a verificarse que el portal permita eliminar grupos y usuarios hijos.
-Mitigación parcial: todos los datos creados llevan el prefijo `QA_`, lo que permite identificarlos
-y eliminarlos manualmente desde Operación → Grupos y Cuenta → Usuarios.
+La prueba exige poder ejecutar *n* veces sin generar datos basura. La suite lo cumple para los
+usuarios hijos: el escenario `@CP-16` **elimina el usuario que la propia corrida creó** y verifica
+que ya no aparece en el listado. El borrado es idempotente, de modo que una corrida interrumpida a
+medias no deja la siguiente en rojo.
+
+Además, los datos creados llevan un prefijo configurable (`TEST_DATA_PREFIX`, `QA` por defecto) y
+un sufijo único por corrida, lo que permite identificarlos sin ambigüedad.
+
+Para barrer residuos históricos —por ejemplo, de corridas anteriores a este mecanismo— hay una
+tarea de mantenimiento aparte, que no forma parte de la suite:
+
+```bash
+npm run limpiar     # elimina los usuarios de prueba que queden en la cuenta
+```
+
+**Pendiente:** los grupos creados no se eliminan todavía. El portal sí ofrece la acción, pero su
+listado reutiliza el mismo `id` en todos los botones de fila (ver hallazgos), por lo que requiere
+un localizador por fila como el que ya se usa para usuarios.
 
 ---
 

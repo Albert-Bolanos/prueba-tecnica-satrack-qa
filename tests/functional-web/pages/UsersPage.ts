@@ -156,4 +156,69 @@ export class UsersPage {
     const numero = texto.match(/\b(\d+)\b/);
     return numero ? Number(numero[1]) : 0;
   }
+
+  /**
+   * Elimina un usuario hijo por su nombre.
+   *
+   * El listado expone un menú de acciones por fila (`btn_usermanager_list_menuitem_<n>`) con las
+   * opciones Editar y Eliminar (`btn_usermanager_list_menudelete_<n>`). El índice `n` es
+   * posicional, así que primero se localiza la fila del usuario para saber qué menú abrir.
+   *
+   * Devuelve true si el usuario quedó eliminado, false si no se encontró.
+   */
+  async eliminarUsuario(usuario: string): Promise<boolean> {
+    await this.page.goto(`${this.BASE}/settingsuser`);
+    const listado = this.page.locator('#divUserManager');
+    await listado.waitFor({ state: 'visible', timeout: 45_000 });
+
+    // Se localiza la FILA del usuario y se abre su propio menú, en vez de calcular un índice
+    // posicional: el listado incluye una fila de encabezado y el id del menú es 1-based, un
+    // desfase que llevaba a borrar el usuario equivocado.
+    // El listado carga por XHR: contar filas apenas aparece el contenedor devuelve 0 aunque el
+    // usuario exista. Se espera a que su nombre esté presente antes de localizar la fila.
+    const presente = await expect(listado)
+      .toContainText(new RegExp(usuario, 'i'), { timeout: 45_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!presente) return false;
+
+    const fila = this.page
+      .locator('#tbl_users_list tr')
+      .filter({ hasText: new RegExp(usuario, 'i') });
+
+    if ((await fila.count()) === 0) return false;
+
+    await fila.first().locator('button[id^="btn_usermanager_list_menuitem_"]').click();
+
+    const borrado = this.page.waitForResponse(
+      (r) => r.url().includes('/api/v1/Users') && r.request().method() === 'DELETE',
+      { timeout: 45_000 },
+    );
+    // Dentro del menú abierto, la opción se identifica por su texto.
+    await this.page.locator('.cdk-overlay-container').getByText('Eliminar', { exact: true })
+      .first()
+      .click();
+    await this.confirmarDialogo();
+
+    const respuesta = await borrado;
+    if (!respuesta.ok()) {
+      throw new Error(`El borrado respondió ${respuesta.status()} desde ${respuesta.url()}`);
+    }
+
+    // El listado no se refresca solo tras el borrado: se recarga antes de verificar.
+    await this.page.goto(`${this.BASE}/settingsuser`);
+    await listado.waitFor({ state: 'visible', timeout: 45_000 });
+    await expect(listado).not.toContainText(new RegExp(usuario, 'i'), { timeout: 30_000 });
+    return true;
+  }
+
+  private async confirmarDialogo(): Promise<void> {
+    const confirmar = this.page
+      .locator('.cdk-overlay-container')
+      .getByText(/^(ELIMINAR|ACEPTAR|CONFIRMAR|SÍ|SI)$/i)
+      .first();
+    if (await confirmar.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      await confirmar.click().catch(() => undefined);
+    }
+  }
 }
