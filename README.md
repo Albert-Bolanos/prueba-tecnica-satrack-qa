@@ -13,9 +13,9 @@ La autenticación ocurre en `testloginwebportal.satrack.com` y el portal en
 
 | Punto de la prueba | Entregable | Archivo |
 |---|---|---|
-| **4** — Automatización módulo de grupos | ✅ **Automatizado y en verde** | [`tests/functional-web/features/grupos.feature`](tests/functional-web/features/grupos.feature) |
-| **5** — Automatización módulo de usuarios | ✅ **Automatizado y en verde** | [`tests/functional-web/features/usuarios.feature`](tests/functional-web/features/usuarios.feature) |
-| **6** — Login del usuario hijo y filtros | No implementado | Mecanismo mapeado en [`docs/selectores-portal-satrack.md`](docs/selectores-portal-satrack.md) |
+| **4** — Automatización módulo de grupos | ✅ **Automatizado y en verde** | [`tests/functional-web/features/02-grupos.feature`](tests/functional-web/features/02-grupos.feature) |
+| **5** — Automatización módulo de usuarios | ✅ **Automatizado y en verde** | [`tests/functional-web/features/03-usuarios.feature`](tests/functional-web/features/03-usuarios.feature) |
+| **6** — Login del usuario hijo y visibilidad | ✅ **Automatizado y en verde** | [`tests/functional-web/features/04-filtros-usuario-hijo.feature`](tests/functional-web/features/04-filtros-usuario-hijo.feature) |
 | **7** — API y pruebas de rendimiento | No implementado | — |
 | **8** — Análisis del informe de recorrido | ✅ **Respondido** | [`RESPUESTAS.md`](RESPUESTAS.md) |
 | **9** — Reto de seguridad (XSS) | ✅ **Respondido** | [`RESPUESTAS.md`](RESPUESTAS.md) |
@@ -72,8 +72,8 @@ TEST_DATA_PREFIX=QA             # prefijo de los datos que crea la automatizaci�
 
 ```bash
 npm test                                        # toda la suite
-npx playwright test features/grupos.feature     # solo grupos
-npx playwright test features/usuarios.feature   # solo usuarios
+npx playwright test features/02-grupos.feature     # solo grupos
+npx playwright test features/03-usuarios.feature   # solo usuarios
 npx playwright test --grep @CP-01               # un caso por su tag
 npm run typecheck                               # verificación de tipos, sin ejecutar pruebas
 ```
@@ -101,7 +101,7 @@ npx playwright show-trace test-results/<carpeta-del-fallo>/trace.zip
 
 ```
 tests/functional-web/
-  features/     Casos en Gherkin (español)
+  features/     Casos en Gherkin (español), numerados porque comparten datos en secuencia
   steps/        Definiciones de pasos
   pages/        Page Objects (LoginPage, GroupsPage, UsersPage)
   fixtures/     Inyección de dependencias vía test.extend()
@@ -123,6 +123,9 @@ Decisiones de diseño y su porqué:
 - **Sin reintentos (`retries: 0`).** Un reintento sobre un escenario que *crea* entidades las
   duplicaría en la plataforma, justo lo que el criterio de integridad de datos prohíbe.
 - **Datos con sufijo único por corrida**, para que ejecuciones sucesivas no colisionen por nombre.
+- **Los features van numerados** (`01-` … `04-`) porque forman una cadena: los grupos alimentan al
+  usuario hijo, y el usuario hijo alimenta la verificación de visibilidad. Playwright ejecuta en
+  orden alfabético, así que el prefijo fija la secuencia de forma explícita.
 
 ---
 
@@ -130,13 +133,13 @@ Decisiones de diseño y su porqué:
 
 Se reporta tal cual quedó, sin redondear:
 
-Suite completa: **5/5 escenarios en verde**, en torno a 1.6 minutos.
+Suite completa: **6/6 escenarios en verde**, en torno a 2.4 minutos.
 
 | Punto | Alcance | Estado |
 |---|---|---|
 | 4 — Grupos | Crear 2 grupos de 7 placas y validarlos | ✅ **En verde**, verificado en ejecuciones consecutivas |
 | 5 — Usuarios | Crear usuario hijo y asignarle los 2 grupos | ✅ **En verde**, con los 2 grupos asignados (14 vehículos) |
-| 6 — Filtros | Login del usuario hijo y filtrado por grupo | **No implementado.** El mecanismo quedó mapeado en `docs/selectores-portal-satrack.md` |
+| 6 — Visibilidad del usuario hijo | Iniciar sesión como usuario hijo y verificar los vehículos | ✅ **En verde.** Ve exactamente las 14 placas de sus grupos, de las 16 de la cuenta |
 | 7 — API y k6 | Endpoint de creación de grupo y carga | **No implementado.** No se alcanzó a capturar el contrato del endpoint |
 
 ### Un falso negativo que vale la pena contar

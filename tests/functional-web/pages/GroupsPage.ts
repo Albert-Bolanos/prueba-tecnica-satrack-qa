@@ -8,6 +8,17 @@ import { Page, expect } from '@playwright/test';
  * es HTML inválido y hace inservible la selección por id. Por eso aquí se selecciona por rol y
  * texto accesible. Está documentado como hallazgo en docs-tecnicos-satrack.md.
  */
+/**
+ * Inventario de la cuenta de pruebas, en el mismo orden en que el formulario de creación de
+ * grupo presenta los checkboxes (#vehicle-check0 … #vehicle-check15). Verificado contra el
+ * paso 2 del asistente de usuarios, que sí muestra la placa junto a cada casilla.
+ */
+export const INVENTARIO_DE_PLACAS = [
+  'PRUEBAING7',
+  'RNDC001', 'RNDC002', 'RNDC003', 'RNDC004', 'RNDC005', 'RNDC006', 'RNDC007',
+  'RNDC008', 'RNDC009', 'RNDC010', 'RNDC011', 'RNDC012', 'RNDC013', 'RNDC014', 'RNDC015',
+];
+
 export class GroupsPage {
   private readonly LISTADO = '/settingsgroup';
   private readonly FORMULARIO = '/settingsgroup/add';
@@ -69,7 +80,7 @@ export class GroupsPage {
     }
   }
 
-  async seleccionarVehiculos(desde: number, cantidad: number): Promise<number[]> {
+  async seleccionarVehiculos(desde: number, cantidad: number): Promise<string[]> {
     await this.expandirPanelDeVehiculos();
     const total = await this.totalDeVehiculosDisponibles();
     if (desde + cantidad > total) {
@@ -77,12 +88,12 @@ export class GroupsPage {
         `La cuenta ofrece ${total} vehículos; se pidieron ${cantidad} desde el índice ${desde}.`,
       );
     }
-    const marcados: number[] = [];
+    const marcados: string[] = [];
     for (let i = desde; i < desde + cantidad; i++) {
       const input = this.page.locator(`#vehicle-check${i}`);
       await input.check();
       await expect(input).toBeChecked();
-      marcados.push(i);
+      marcados.push(INVENTARIO_DE_PLACAS[i]);
     }
     return marcados;
   }

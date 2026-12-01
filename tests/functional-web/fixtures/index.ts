@@ -4,11 +4,13 @@ import * as path from 'path';
 import { LoginPage } from '../pages/LoginPage';
 import { GroupsPage } from '../pages/GroupsPage';
 import { UsersPage } from '../pages/UsersPage';
+import { FleetPanelPage } from '../pages/FleetPanelPage';
 
 type Fixtures = {
   loginPage: LoginPage;
   groupsPage: GroupsPage;
   usersPage: UsersPage;
+  fleetPanelPage: FleetPanelPage;
   /** Nombres creados durante el escenario, para poder reportarlos o limpiarlos al cierre. */
   datosCreados: string[];
 };
@@ -41,6 +43,9 @@ export const test = base.extend<Fixtures>({
   },
   usersPage: async ({ page }, use) => {
     await use(new UsersPage(page));
+  },
+  fleetPanelPage: async ({ page }, use) => {
+    await use(new FleetPanelPage(page));
   },
   datosCreados: async ({}, use) => {
     const creados: string[] = [];

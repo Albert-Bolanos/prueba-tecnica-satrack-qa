@@ -1,6 +1,6 @@
 import { Given, When, Then } from '../fixtures/index';
 import { nombreDeGrupo, sufijoDeCorrida } from '../utils/datos';
-import { registrarGrupo, gruposCreados } from '../utils/estado';
+import { registrarGrupo, gruposCreados, registrarUsuarioHijo, registrarPlacas } from '../utils/estado';
 
 /** Nombre del usuario creado en el escenario, para poder verificarlo al final. */
 let usuarioCreado = '';
@@ -14,20 +14,22 @@ Given('que existen dos grupos de vehículos creados previamente', async ({ group
     const nombre = nombreDeGrupo(base);
     await groupsPage.abrirFormularioDeCreacion();
     await groupsPage.escribirNombre(nombre);
-    await groupsPage.seleccionarVehiculos(Number(indice), 7);
+    const placas = await groupsPage.seleccionarVehiculos(Number(indice), 7);
     await groupsPage.guardar();
     registrarGrupo(nombre);
+    registrarPlacas(placas);
   }
 });
 
 When('el administrador crea un usuario hijo y le asigna esos dos grupos', async ({ usersPage, datosCreados }) => {
   usuarioCreado = `QA_HIJO_${sufijoDeCorrida()}`;
+  const clave = 'Qa2025$test';
 
   await usersPage.abrirFormularioDeCreacion();
   await usersPage.diligenciarInformacion(
     usuarioCreado,
     `${usuarioCreado.toLowerCase()}@satrack-test.com`,
-    'Qa2025$test',
+    clave,
   );
   await usersPage.irAPasoDeAsignacion();
 
@@ -39,6 +41,8 @@ When('el administrador crea un usuario hijo y le asigna esos dos grupos', async 
   await usersPage.irAPasoDeHorarios();
   await usersPage.guardar();
   datosCreados.push(usuarioCreado);
+  // El portal normaliza el usuario a minúsculas: así es como habrá que autenticarse después.
+  registrarUsuarioHijo(usuarioCreado.toLowerCase(), clave);
 });
 
 Then('el usuario hijo aparece en el listado de usuarios', async ({ usersPage }) => {
