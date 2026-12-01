@@ -1,0 +1,15 @@
+node_modules/
+.env
+playwright-report/
+test-results/
+allure-results/
+allure-report/
+.features-gen/
+tests-auth/
+
+# Salida del MCP de Playwright usado durante la exploración
+.playwright-mcp/
+
+# Configuración local de IDEs
+.idea/
+.vscode/

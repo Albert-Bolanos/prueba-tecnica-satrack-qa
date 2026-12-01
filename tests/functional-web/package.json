@@ -1,0 +1,25 @@
+{
+  "name": "satrack-functional-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pruebas funcionales de UI del portal Satrack — Playwright + Cucumber",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "pretest": "bddgen",
+    "test": "playwright test",
+    "test:grupos": "bddgen && playwright test --grep @CP-0",
+    "typecheck": "tsc --noEmit",
+    "allure": "allure generate allure-results --clean -o allure-report && allure open allure-report",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "allure-playwright": "^3.15.0",
+    "dotenv": "^18.0.10",
+    "playwright-bdd": "^9.2.1",
+    "typescript": "^7.0.2"
+  }
+}
